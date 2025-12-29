@@ -127,6 +127,16 @@ struct vec3 {
     }
 };
 
+template<>
+struct std::hash<vec3<int>> {
+    std::hash<int> hasher;
+
+    size_t operator()(const vec3<int>& v) const noexcept
+    {
+        return hasher(v.x) ^ hasher(v.y) ^ hasher(v.z);
+    }
+};
+
 typedef vec3<int> vec3i;
 typedef vec3<float> vec3f;
 typedef vec3<double> vec3d;
