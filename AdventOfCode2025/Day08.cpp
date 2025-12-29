@@ -55,9 +55,6 @@ void runDay(char* const buffer, const int length) {
         }
     }
 
-    int max = std::max_element(measurements.begin(), measurements.end())->distance;
-    int min = std::min_element(measurements.begin(), measurements.end())->distance;
-
     std::sort(measurements.begin(), measurements.end());
 
     aoc::disjoint_set_union<vec3i> dsu;
