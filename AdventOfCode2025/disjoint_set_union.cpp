@@ -49,7 +49,7 @@ namespace aoc
                     // Append "a" under new root "b"
                     parents[a_root] = b_root;
                     sizes[b_root] += sizes[a_root];
-                    ranks[b_root] += ranks[a_root];
+                    ranks[b_root] += 1;
 
                     // erase old root reference
                     sizes.erase(a_root);
@@ -62,7 +62,7 @@ namespace aoc
                     // Append "b" under new root "a"
                     parents[b_root] = a_root;
                     sizes[a_root] += sizes[b_root];
-                    ranks[a_root] += ranks[b_root];
+                    ranks[a_root] += 1;
 
                     // erase old root reference
 
