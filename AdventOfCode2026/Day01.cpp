@@ -1,11 +1,12 @@
 #include <cstring>
+#include <unistd.h>
 #include <map>
 #include <vector>
 #include <algorithm>
 #include "vec2.cpp"
 #include "parser.cpp"
 
-constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
+constexpr long INPUT_BUFFER_SIZE = 12 * 1024;
 
 void runDay(char* const buffer, const int length) {
     int part1 = 0;
@@ -23,7 +24,7 @@ void runDay(char* const buffer, const int length) {
 
     std::vector<vec2i> v;
 
-    std::ranges::for_each(m, [&](const auto& pair){ v.push_back(vec2i(pair.first, pair.second)); });
+    std::ranges::for_each(m, [&](const auto& pair){ v.emplace_back(pair.first, pair.second); });
     std::ranges::sort(v, [](const vec2i& a, const vec2i& b) { return a.y > b.y; });
 
     part1 = v[0].x * v[1].x * v[2].x;
