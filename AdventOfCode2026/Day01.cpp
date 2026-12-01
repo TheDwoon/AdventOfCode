@@ -1,16 +1,9 @@
 #include <cstring>
 #include <map>
+#include "vec2.cpp"
 #include "parser.cpp"
 
 constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
-
-namespace {
-    struct sample
-    {
-        int id;
-        int count;
-    };
-}
 
 void runDay(char* const buffer, const int length) {
     int part1 = 0;
@@ -26,13 +19,13 @@ void runDay(char* const buffer, const int length) {
         m[i] += 1;
     }
 
-    std::vector<sample> v;
+    std::vector<vec2i> v;
 
-    std::ranges::for_each(m, [&](const auto& pair){ v.push_back(sample(pair.first, pair.second)); });
-    std::ranges::sort(v, [](const sample& a, const sample& b) { return a.count > b.count; });
+    std::ranges::for_each(m, [&](const auto& pair){ v.push_back(vec2i(pair.first, pair.second)); });
+    std::ranges::sort(v, [](const vec2i& a, const vec2i& b) { return a.y > b.y; });
 
-    part1 = v[0].id * v[1].id * v[2].id;
-    part2 = v[v.size() - 1].id * v[v.size() - 2].id * v[v.size() - 3].id;
+    part1 = v[0].x * v[1].x * v[2].x;
+    part2 = v[v.size() - 1].x * v[v.size() - 2].x * v[v.size() - 3].x;
 
     printf("%d\n",part1);
     printf("%d\n",part2);
