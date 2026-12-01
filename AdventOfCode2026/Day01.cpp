@@ -1,5 +1,7 @@
 #include <cstring>
 #include <map>
+#include <vector>
+#include <algorithm>
 #include "vec2.cpp"
 #include "parser.cpp"
 
