@@ -2,7 +2,7 @@
 #include <cassert>
 #include "parser.cpp"
 
-constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
+constexpr long INPUT_BUFFER_SIZE = 2 * 1024;
 
 
 constexpr char red = 0;
