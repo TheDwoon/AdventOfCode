@@ -1,29 +1,28 @@
 #include <cstring>
+#include <future>
+#include <vector>
 #include "parser.cpp"
 #include "util.cpp"
 
 constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
 
-void runDay(char* const buffer, const int length) {
-    int axisAlignedSquares = 0;
-    int rotatedSquares = 0;
+struct result
+{
+    int axisAlignedSquares { 0 };
+    int rotatedSquares { 0 };
+};
 
-    Parser p(buffer);
-    int offset;
-    p.findNext("\n", offset);
+result runIteration(const aoc::map<char> &map, const int startY, const int endY) {
+    result r;
 
-    const aoc::map map(buffer, offset, length / (offset + 1), offset + 1);
-
-    for (int y = 0; y < map.height; ++y) {
+    for (int y = startY; y < endY; ++y) {
         for (int x = 0; x < map.width; ++x) {
             if (map(x, y) != '#')
                 continue;
 
-            const vec2i topLeft = {x, y};
-
             for (int square = 1; x + square < map.width && y + square < map.height; ++square) {
                 if (map(x + square, y) == '#' && map(x, y + square) == '#' && map(x + square, y + square) == '#')
-                    axisAlignedSquares++;
+                    r.axisAlignedSquares++;
             }
 
             for (int square = 1; square < map.width; ++square) {
@@ -41,17 +40,41 @@ void runDay(char* const buffer, const int length) {
                         continue;
 
                     if (map(rTopRight) == '#' && map(rBottomRight) == '#' && map(rBottomLeft) == '#')
-                        rotatedSquares++;
-
+                        r.rotatedSquares++;
                 }
             }
         }
     }
 
-    // 776 -> too low
+    return r;
+}
 
-    printf("%d\n", axisAlignedSquares);
-    printf("%d\n", axisAlignedSquares + rotatedSquares);
+void runDay(char* const buffer, const int length) {
+    result r;
+
+    const Parser p(buffer);
+    int offset;
+    p.findNext("\n", offset);
+
+    const aoc::map map(buffer, offset, length / (offset + 1), offset + 1);
+
+    std::vector<std::future<result>> futures;
+    constexpr int threads = 12;
+    for (int block = 0; block < (map.height + threads - 1) / threads; ++block) {
+        const int startY = block * threads;
+        const int endY = std::min(startY + threads, map.height);
+        std::future<result> f = std::async(std::launch::async, runIteration, map, startY, endY);
+        futures.push_back(std::move(f));
+    }
+
+    for (std::future<result> &f : futures) {
+        const auto [axisAlignedSquares, rotatedSquares] = f.get();
+        r.rotatedSquares += rotatedSquares;
+        r.axisAlignedSquares += axisAlignedSquares;
+    }
+
+    printf("%d\n", r.axisAlignedSquares);
+    printf("%d\n", r.axisAlignedSquares + r.rotatedSquares);
 }
 
 // BOILER PLATE CODE BELOW
