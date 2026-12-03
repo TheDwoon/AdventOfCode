@@ -12,7 +12,7 @@ struct result
     int rotatedSquares { 0 };
 };
 
-result runIteration(const aoc::map<char> &map, const int startY, const int endY) {
+static result runIteration(const aoc::map<char> &map, const int startY, const int endY) {
     result r;
 
     for (int y = startY; y < endY; ++y) {
@@ -59,7 +59,7 @@ void runDay(char* const buffer, const int length) {
     const aoc::map map(buffer, offset, length / (offset + 1), offset + 1);
 
     std::vector<std::future<result>> futures;
-    constexpr int threads = 12;
+    constexpr int threads = 8;
     for (int block = 0; block < (map.height + threads - 1) / threads; ++block) {
         const int startY = block * threads;
         const int endY = std::min(startY + threads, map.height);
