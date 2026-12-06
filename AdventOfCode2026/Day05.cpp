@@ -3,7 +3,7 @@
 #include <cassert>
 #include <numeric>
 #include <set>
-#include <deque>
+#include <queue>
 #include "parser.cpp"
 
 constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
@@ -131,15 +131,19 @@ void runDay(char* const buffer, const int length) {
 
     part1 = std::accumulate(b.begin(), b.end(), 0);
 
-    std::deque explore(b.begin(), b.end());
+    std::queue<int> explore;
+    for (const int output : b) {
+        explore.push(output);
+    }
+
     while (!explore.empty()) {
         const int input = explore.front();
-        explore.pop_front();
+        explore.pop();
 
         for (const operation& op : ops) {
             const int output = doOperation(input, op);
             if (output <= 9999 && !b.contains(output)) {
-                explore.push_back(output);
+                explore.push(output);
                 b.insert(output);
             }
         }
