@@ -3,8 +3,9 @@
 #include <set>
 #include <algorithm>
 #include <iterator>
+#include <queue>
 
-#include "dynamic_map.cpp"
+#include "directions.cpp"
 #include "parser.cpp"
 
 constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
@@ -16,18 +17,6 @@ struct element
     int firstNeighbour;
     int secondNeighbour;
 };
-
-static int setMapSeed(std::map<int, std::set<int>>& connections, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
-    const auto it = std::ranges::find_if(std::as_const(connections), [](const auto& e) {
-        return e.second.size() == 4;
-    });
-
-    const vec2i center = {0, 0};
-    loc[it->first] = center;
-    map[center] = it->first;
-
-    return it->first;
-}
 
 static std::vector<element> findSurroundingElements(const std::map<int, std::set<int>>& connections, const int centerId) {
     std::vector<element> result;
@@ -54,6 +43,51 @@ static std::vector<element> findSurroundingElements(const std::map<int, std::set
     }
 
     return result;
+}
+
+static void setElement(std::map<int, vec2i>& loc, std::map<vec2i, int>& map, const int elementId, const vec2i& pos) {
+    loc[elementId] = pos;
+    map[pos] = elementId;
+}
+
+static int setMapSeed(std::map<int, std::set<int>>& connections, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
+    const auto it = std::ranges::find_if(std::as_const(connections), [](const auto& e) {
+        return e.second.size() == 4;
+    });
+
+    const vec2i center = {0, 0};
+    const int centerId = it->first;
+    setElement(loc, map, centerId, center);
+
+    const std::vector<element> elements = findSurroundingElements(connections, centerId);
+
+    const int upId = elements[0].id;
+    const vec2i up = center + aoc::direction::UP;
+    setElement(loc, map, upId, up);
+
+    return centerId;
+}
+
+static void placeElement(const element& e, const vec2i& center, const vec2i& neighbour, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
+    // TODO: Haha
+}
+
+static void placeElements(const std::vector<element>& elements, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
+    for (auto it = std::ranges::find_if(elements, [loc](const element& e) {
+            return !loc.contains(e.id) && (loc.contains(e.firstNeighbour) || loc.contains(e.secondNeighbour));
+    }); it != elements.end(); it = std::ranges::find_if(elements, [loc](const element& e) {
+        return !loc.contains(e.id) && (loc.contains(e.firstNeighbour) || loc.contains(e.secondNeighbour));
+    })) {
+        assert(loc.contains(it->centerId));
+        const vec2i center = loc[it->centerId];
+        if (loc.contains(it->firstNeighbour)) {
+            const vec2i neighbour = loc[it->firstNeighbour];
+            placeElement(*it, center, neighbour, loc, map);
+        } else if (loc.contains(it->secondNeighbour)) {
+            const vec2i neighbour = loc[it->secondNeighbour];
+            placeElement(*it, center, neighbour, loc, map);
+        }
+    }
 }
 
 void runDay(char* const buffer, const int length) {
@@ -84,6 +118,7 @@ void runDay(char* const buffer, const int length) {
 
     int centerId = setMapSeed(connections, loc, map);
     std::vector<element> elements = findSurroundingElements(connections, centerId);
+
     // while (!connections.empty()) {
     //     auto it = std::ranges::max_element(connections, [](const auto& a, const auto&b) {
     //         return a.second.size() < b.second.size();
