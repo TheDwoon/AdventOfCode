@@ -15,6 +15,7 @@ struct vec2 {
     vec2(T x, T y) : x(x), y(y) {
 
     }
+
     static vec2<T> min(const vec2<T>& a, const vec2<T>& b) {
         vec2<T> v;
         v.x = std::min(a.x, b.x);
@@ -92,6 +93,18 @@ struct vec2 {
 
     friend T operator*(const vec2<T> &lhs, const vec2<T> &rhs) {
         return lhs.x * rhs.x + lhs.y * rhs.y;
+    }
+
+    friend vec2<T> operator/(vec2<T> lhs, const vec2<T>& rhs) {
+        lhs.x = lhs.x / rhs.x;
+        lhs.y = lhs.y / rhs.y;
+        return lhs;
+    }
+
+    friend vec2<T> operator/(vec2<T> lhs, const T rhs) {
+        lhs.x /= rhs;
+        lhs.y /= rhs;
+        return lhs;
     }
 
     friend bool operator<(const vec2<T> &lhs, const vec2<T> &rhs) {
