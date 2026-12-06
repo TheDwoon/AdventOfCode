@@ -3,6 +3,7 @@
 #include <cassert>
 #include <numeric>
 #include <set>
+#include <deque>
 #include "parser.cpp"
 
 constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
@@ -111,11 +112,13 @@ void runDay(char* const buffer, const int length) {
     std::set<int> b;
     b.insert(0);
 
-    for (int step = 0; step < 3; step++) {
-        for (const std::set<int> a = b; const int input : a) {
-            for (const operation& op : ops) {
-                const int output = doOperation(input, op);
-                b.insert(output);
+    for (const operation& button1 : ops) {
+        const int output1 = doOperation(0, button1);
+        for (const operation& button2 : ops) {
+            const int output2 = doOperation(output1, button2);
+            for (const operation& button3 : ops) {
+                const int output3 = doOperation(output2, button3);
+                b.insert(output3);
             }
         }
     }
@@ -128,17 +131,19 @@ void runDay(char* const buffer, const int length) {
 
     part1 = std::accumulate(b.begin(), b.end(), 0);
 
-    std::set<int> a;
-    do {
-        a = b;
-        for (const int input : a) {
-            for (const operation& op : ops) {
-                const int output = doOperation(input, op);
-                if (output <= 9999)
-                    b.insert(output);
+    std::deque explore(b.begin(), b.end());
+    while (!explore.empty()) {
+        const int input = explore.front();
+        explore.pop_front();
+
+        for (const operation& op : ops) {
+            const int output = doOperation(input, op);
+            if (output <= 9999 && !b.contains(output)) {
+                explore.push_back(output);
+                b.insert(output);
             }
         }
-    } while (a.size() != b.size());
+    }
 
     part2 = std::accumulate(b.begin(), b.end(), 0);
 
