@@ -7,6 +7,7 @@
 
 #include "directions.cpp"
 #include "parser.cpp"
+#include "util.cpp"
 
 constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
 
@@ -22,13 +23,15 @@ static std::vector<element> findSurroundingElements(const std::map<int, std::set
     std::vector<element> result;
 
     assert(connections.contains(centerId));
-    const std::set<int>& siblings = connections.find(centerId)->second;
+    const std::set<int>& siblingsSet = connections.find(centerId)->second;
+    const std::vector<int> siblings(siblingsSet.begin(), siblingsSet.end());
 
-    for (const int firstSibling : siblings) {
-        for (const int secondSibling : siblings) {
-            if (firstSibling == secondSibling)
-                continue;
+    std::set<int> cornerIds;
 
+    for (int i = 0; i < siblings.size(); ++i) {
+        const int firstSibling = siblings[i];
+        for (int j = i + 1; j < siblings.size(); ++j) {
+            const int secondSibling = siblings[j];
             assert(connections.contains(firstSibling));
             const std::set<int>& firstRelatives = connections.find(firstSibling)->second;
             assert(connections.contains(secondSibling));
@@ -37,8 +40,32 @@ static std::vector<element> findSurroundingElements(const std::map<int, std::set
             for (const int firstRelative : firstRelatives) {
                 if (firstRelative != centerId && secondRelatives.contains(firstRelative)) {
                     result.emplace_back(firstRelative, centerId, firstSibling, secondSibling);
+                    cornerIds.insert(firstRelative);
                 }
             }
+        }
+    }
+
+    for (int i = 0; i < siblings.size(); ++i) {
+        const int sibling = siblings[i];
+        assert(connections.contains(sibling));
+
+        const std::set<int>& relatives = connections.find(sibling)->second;
+        element e { sibling, centerId, 0, 0 };
+
+        for (int relative : relatives) {
+            if (cornerIds.contains(relative)) {
+                if (e.firstNeighbour == 0) {
+                    e.firstNeighbour = relative;
+                } else {
+                    assert(e.secondNeighbour == 0);
+                    e.secondNeighbour = relative;
+                }
+            }
+        }
+
+        if (e.firstNeighbour != 0 && e.secondNeighbour != 0) {
+            result.push_back(e);
         }
     }
 
@@ -50,8 +77,8 @@ static void setElement(std::map<int, vec2i>& loc, std::map<vec2i, int>& map, con
     map[pos] = elementId;
 }
 
-static int setMapSeed(std::map<int, std::set<int>>& connections, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
-    const auto it = std::ranges::find_if(std::as_const(connections), [](const auto& e) {
+static int setMapSeed(const std::map<int, std::set<int>>& connections, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
+    const auto it = std::ranges::find_if(connections, [](const auto& e) {
         return e.second.size() == 4;
     });
 
@@ -59,34 +86,63 @@ static int setMapSeed(std::map<int, std::set<int>>& connections, std::map<int, v
     const int centerId = it->first;
     setElement(loc, map, centerId, center);
 
-    const std::vector<element> elements = findSurroundingElements(connections, centerId);
-
-    const int upId = elements[0].id;
+    assert(connections.contains(centerId));
+    const std::set<int>& siblings = connections.find(centerId)->second;
+    const int upId = *siblings.begin();
     const vec2i up = center + aoc::direction::UP;
     setElement(loc, map, upId, up);
 
     return centerId;
 }
 
-static void placeElement(const element& e, const vec2i& center, const vec2i& neighbour, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
-    // TODO: Haha
+static vec2i placeElement(const element& e, const vec2i& center, const vec2i& neighbour, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
+    const vec2i delta = neighbour - center;
+    vec2i left, right;
+
+    if (delta.x == 0) {
+        left = { -1, delta.y };
+        right = { 1, delta.y };
+    } else if (delta.y == 0) {
+        left = {delta.x, -1};
+        right = {delta.x, 1};
+    } else {
+        left = {delta.x, delta.y - aoc::signum(delta.y) };
+        right = {delta.x - aoc::signum(delta.x), delta.y};
+    }
+
+    left += center;
+    right += center;
+
+    if (!map.contains(left)) {
+        setElement(loc, map, e.id, left);
+        return left;
+    } else {
+        assert(!map.contains(right));
+        setElement(loc, map, e.id, right);
+        return right;
+    }
 }
 
-static void placeElements(const std::vector<element>& elements, std::map<int, vec2i>& loc, std::map<vec2i, int>& map) {
-    for (auto it = std::ranges::find_if(elements, [loc](const element& e) {
+static void placeElements(const std::vector<element>& elements, std::map<int, vec2i>& loc, std::map<vec2i, int>& map, std::queue<vec2i>& queue) {
+    for (auto it = std::ranges::find_if(elements, [&loc](const element& e) {
             return !loc.contains(e.id) && (loc.contains(e.firstNeighbour) || loc.contains(e.secondNeighbour));
-    }); it != elements.end(); it = std::ranges::find_if(elements, [loc](const element& e) {
+    }); it != elements.end(); it = std::ranges::find_if(elements, [&loc](const element& e) {
         return !loc.contains(e.id) && (loc.contains(e.firstNeighbour) || loc.contains(e.secondNeighbour));
     })) {
         assert(loc.contains(it->centerId));
         const vec2i center = loc[it->centerId];
+        vec2i newLocation;
         if (loc.contains(it->firstNeighbour)) {
             const vec2i neighbour = loc[it->firstNeighbour];
-            placeElement(*it, center, neighbour, loc, map);
+            newLocation = placeElement(*it, center, neighbour, loc, map);
         } else if (loc.contains(it->secondNeighbour)) {
             const vec2i neighbour = loc[it->secondNeighbour];
-            placeElement(*it, center, neighbour, loc, map);
+            newLocation = placeElement(*it, center, neighbour, loc, map);
         }
+
+        // if (std::abs(newLocation.x) % 2 == 1 && std::abs(newLocation.y) % 2 == 1) {
+            queue.push(newLocation);
+        // }
     }
 }
 
@@ -117,18 +173,36 @@ void runDay(char* const buffer, const int length) {
     std::map<vec2i, int> map;
 
     int centerId = setMapSeed(connections, loc, map);
-    std::vector<element> elements = findSurroundingElements(connections, centerId);
 
-    // while (!connections.empty()) {
-    //     auto it = std::ranges::max_element(connections, [](const auto& a, const auto&b) {
-    //         return a.second.size() < b.second.size();
-    //     });
-    //
-    //     assert(it != connections.end());
-    //
-    //     connections.erase(it);
-    // }
+    std::queue<vec2i> queue;
+    queue.emplace(0, 0);
 
+    while (!queue.empty()) {
+        const vec2i pos = queue.front();
+        queue.pop();
+
+        assert(map.contains(pos));
+        const int elementId = map.find(pos)->second;
+
+        std::vector<element> elements = findSurroundingElements(connections, elementId);
+        placeElements(elements, loc, map, queue);
+    }
+
+    const vec2i topLeft = std::ranges::min_element(map)->first;
+    const vec2i bottomRight = std::ranges::max_element(map)->first;
+    const vec2i center = (topLeft + bottomRight) / 2;
+
+    part1 = map.find(center)->second;
+
+    printf("\n");
+    for (int y = topLeft.y; y <= bottomRight.y; ++y) {
+        for (int x = topLeft.x; x <= bottomRight.x; ++x) {
+            const vec2i pos { x, y };
+            const int elementId = map.contains(pos) ? map.find(pos)->second : 0;
+            printf("%5d ", elementId);
+        }
+        printf("\n");
+    }
 
     printf("%d\n",part1);
     printf("%d\n",part2);
