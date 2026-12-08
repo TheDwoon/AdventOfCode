@@ -27,8 +27,27 @@ struct mat2 {
 
     }
 
+    T determinate() const {
+        return m00 * m11 - m01 * m10;
+    }
+
+    mat2 inverse() const {
+        const T f = 1 / determinate();
+
+        return mat2(f * m11, f * -m01, f * -m10, f * m00);
+    }
+
     friend vec2<T> operator*(const mat2<T>& lhs, const vec2<T> &rhs) {
         return { lhs.m00 * rhs.x + lhs.m01 * rhs.y, lhs.m10 * rhs.x + lhs.m11 * rhs.y };
+    }
+
+    friend mat2<T> operator*(const mat2<T>& lhs, const mat2<T>& rhs) {
+        return {
+            lhs.m00 * rhs.m00 + lhs.m01 * rhs.m10,   // m00
+            lhs.m00 * rhs.m01 + lhs.m01 * rhs.m11,   // m01
+            lhs.m10 * rhs.m00 + lhs.m11 * rhs.m10,   // m10
+            lhs.m10 * rhs.m01 + lhs.m11 * rhs.m11    // m11
+        };
     }
 };
 

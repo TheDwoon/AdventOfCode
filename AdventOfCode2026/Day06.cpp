@@ -19,6 +19,10 @@ struct element
     int secondNeighbour;
 };
 
+static int doubleToInt(const double a) {
+    return static_cast<int>(std::round(a));
+}
+
 static std::vector<element> findSurroundingElements(const std::map<int, std::set<int>>& connections, const int centerId) {
     std::vector<element> result;
 
@@ -148,7 +152,6 @@ static void placeElements(const std::vector<element>& elements, std::map<int, ve
 
 void runDay(char* const buffer, const int length) {
     int part1 = 0;
-    int part2 = 0;
 
     std::map<int, std::set<int>> connections;
 
@@ -194,6 +197,7 @@ void runDay(char* const buffer, const int length) {
 
     part1 = map.find(center)->second;
 
+#ifndef NDEBUG
     printf("\n");
     for (int y = topLeft.y; y <= bottomRight.y; ++y) {
         for (int x = topLeft.x; x <= bottomRight.x; ++x) {
@@ -203,9 +207,45 @@ void runDay(char* const buffer, const int length) {
         }
         printf("\n");
     }
+#endif
+
+    assert(loc.contains(1));
+    const vec2i one = loc.find(1)->second;
+    assert(loc.contains(2));
+    const vec2i two = loc.find(2)->second;
+    assert(loc.contains(3));
+    const vec2i three = loc.find(3)->second;
+
+#ifndef NDEBUG
+    printf("1: (%d, %d)\n", one.x, one.y);
+    printf("2: (%d, %d)\n", two.x, two.y);
+    printf("3: (%d, %d)\n", three.x, three.y);
+#endif
+
+    const vec2i a = two - one;
+    const vec2i b = three - one;
+
+    const vec2i targetX1 = {47, 30};
+    const vec2i targetX2 = {29, 59};
+    const vec2i targetX3 = {56, 35};
+
+    const vec2i as = targetX2 - targetX1;
+    const vec2i bs = targetX3 - targetX1;
+
+    const mat2d B = mat2(static_cast<double>(a.x), static_cast<double>(b.x), static_cast<double>(a.y), static_cast<double>(b.y));
+    const mat2d BInv = B.inverse();
+    const mat2d BS = mat2(static_cast<double>(as.x), static_cast<double>(bs.x), static_cast<double>(as.y), static_cast<double>(bs.y));
+
+    const mat2d A = BS * BInv;
+    const mat2i AR = mat2(doubleToInt(A.m00), doubleToInt(A.m01), doubleToInt(A.m10), doubleToInt(A.m11));
+
+    assert(loc.contains(2026));
+    const vec2i t = loc.find(2026)->second;
+
+    const vec2i ts = (AR * (t - one)) + targetX1;
 
     printf("%d\n",part1);
-    printf("%d\n",part2);
+    printf("%d,%d\n",ts.x,ts.y);
 }
 
 // BOILER PLATE CODE BELOW
