@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <iterator>
 #include <queue>
+#include <cmath>
 
 #include "directions.cpp"
 #include "parser.cpp"
