@@ -7,102 +7,131 @@
 constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
 
 typedef std::array<char, 8> marker;
-struct hint
+
+/** y = (fc * c + fa * a + fb * b) / div */
+struct equation
 {
-    vec2i position {};
+    marker y {};
+    int fc{1};
+    vec2i c {};
+    int fa {0};
     marker a {};
+    int fb {0};
     marker b {};
-
-    [[nodiscard]]
-    bool isLocation() const {
-        return a[0] == 0 && b[0] == 0;
-    }
-
-    [[nodiscard]]
-    bool isDistanceFrom() const {
-        return a[0] != 0 && b[0] == 0;
-    }
-
-    [[nodiscard]]
-    bool isBetween() const {
-        return a[0] != 0 && b[0] != 0;
-    }
+    int div {1};
 };
 
-static vec2i getPosition(const marker &m, const std::map<marker, hint> &hints, std::map<marker, vec2i> &cache) {
-    auto it = cache.find(m);
-    if (it != cache.end()) {
-        return it->second;
-    }
+static bool canEvaluateEquation(const equation &e, const std::map<marker, vec2i> &cache) {
+    return (e.fa == 0 || cache.contains(e.a)) && (e.fb == 0 || cache.contains(e.b));
+}
 
-    assert(hints.contains(m));
-    const hint &h = hints.find(m)->second;
+static vec2i evaluateEquation(const equation &e, const std::map<marker, vec2i> &cache) {
+    assert(e.fa == 0 || cache.contains(e.a));
+    assert(e.fb == 0 || cache.contains(e.b));
 
-    if (h.isLocation()) {
-        cache[m] = h.position;
-        return h.position;
-    } else if (h.isBetween()) {
-        const vec2i a = getPosition(h.a, hints, cache);
-        const vec2i b = getPosition(h.b, hints, cache);
+    const vec2i a = e.fa != 0 ? cache.find(e.a)->second : vec2i {};
+    const vec2i b = e.fb != 0 ? cache.find(e.b)->second : vec2i {};
+    const vec2i r = (e.fc * e.c + e.fa * a + e.fb * b) / e.div;
 
-        const vec2i c = (a + b) / 2;
-        cache[m] = c;
-        return c;
-    } else if (h.isDistanceFrom()) {
-        const vec2i a = getPosition(h.a, hints, cache);
-        const vec2i b = a + h.position;
-        cache[m] = b;
-        return b;
-    } else {
-        assert(false);
-        return vec2i {};
-    }
+    printf("%s = (%d * (%d, %d) + (%d * %s) + (%d * %s)) / %d\n",
+        e.y.cbegin(), e.fc, e.c.x, e.c.y, e.fa, e.a.cbegin(), e.fb, e.b.cbegin(), e.div);
+    printf("(%d, %d) = (%d * (%d, %d) + (%d * (%d, %d)) + (%d * (%d, %d))) / %d\n\n",
+        r.x, r.y, e.fc, e.c.x, e.c.y, e.fa, a.x, a.y, e.fb, b.x, b.y, e.div);
+
+    return r;
 }
 
 void runDay(char* const buffer, const int length) {
-    std::map<marker, hint> hints;
+    std::vector<equation> equations;
+    const marker shovel { "SHOVEL" };
+    const marker x { "X" };
 
     Parser p(buffer);
     while (!p.eof()) {
         int offset = 0;
         p.findNext(" ", offset);
 
-        marker m {};
-        hint h;
-        p.readToBuffer(m.data(), offset);
+        marker y {};
+        marker a {};
+        marker b {};
+        vec2i c {0, 0};
+
+        p.readToBuffer(y.data(), offset);
 
         if (p.consume(" is at ")) {
-            p.readNumber(h.position.x);
+            p.readNumber(c.x);
             p.consume(',');
-            p.readNumber(h.position.y);
+            p.readNumber(c.y);
+
+            // y = c
+            equations.emplace_back(y, 1, c, 0, a, 0, b, 1);
         } else if (p.consume(" is between ")) {
             p.findNext(" ", offset);
-            p.readToBuffer(h.a.data(), offset);
+            p.readToBuffer(a.data(), offset);
             p.consume(" and ");
             p.findNext("\n", offset);
-            p.readToBuffer(h.b.data(), offset);
+            p.readToBuffer(b.data(), offset);
+
+            // y = (a + b) / 2
+            equations.emplace_back(y, 0, c, 1, a, 1, b, 2);
+
+            // a = 2y - b
+            equations.emplace_back(a, 0, c, 2, y, -1, b, 1);
+
+            // b = 2y - a
+            equations.emplace_back(b, 0, c, 2, y, -1, a, 1);
         } else if (p.consume(" is ")) {
-            p.readNumber(h.position.x);
+            p.readNumber(c.x);
             p.consume(',');
-            p.readNumber(h.position.y);
+            p.readNumber(c.y);
             p.consume(" from ");
             p.findNext("\n", offset);
-            p.readToBuffer(h.a.data(), offset);
+            p.readToBuffer(a.data(), offset);
+
+            // y = a + c
+            equations.emplace_back(y, 1, c, 1, a, 0, b, 1);
+
+            // a = y - c
+            equations.emplace_back(a, -1, c, 1, y, 0, b, 1);
         } else {
             assert(false);
         }
 
-        hints[m] = h;
         p.readNewLine();
     }
 
     std::map<marker, vec2i> cache;
 
-    marker shovel { "SHOVEL" };
-    marker x { "X" };
+    size_t eqs = 0;
+    while (eqs != equations.size()) {
+        eqs = equations.size();
+        std::vector<equation> openEquations;
 
-    const vec2i part1 = getPosition(shovel, hints, cache);
-    const vec2i part2 = getPosition(x, hints, cache);
+        for (const equation &e : equations) {
+            if (cache.contains(e.y))
+                continue;
+
+            if (e.y == x)
+                printf("");
+
+            if (canEvaluateEquation(e, cache)) {
+                const vec2i y = evaluateEquation(e, cache);
+                cache[e.y] = y;
+            } else {
+                openEquations.push_back(e);
+            }
+        }
+
+        equations = openEquations;
+    }
+
+    marker m { "KFN" };
+    assert(cache.contains(m));
+
+    assert(cache.contains(shovel));
+    assert(cache.contains(x));
+    const vec2i part1 = cache.find(shovel)->second;
+    const vec2i part2 = cache.find(x)->second;
     printf("%d,%d\n", part1.x, part1.y);
     printf("%d,%d\n", part2.x, part2.y);
 }
