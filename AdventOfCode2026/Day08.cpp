@@ -3,7 +3,7 @@
 #include <cmath>
 #include "parser.cpp"
 
-constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
+constexpr long INPUT_BUFFER_SIZE = 1 * 1024;
 constexpr int64_t MAGIC_OFFSET = 100000000000000L;
 
 static int64_t getStep(const int64_t index) {
@@ -18,8 +18,6 @@ static int64_t getStepStart(const int64_t index) {
 static int64_t getStepEnd(const int64_t index) {
     return index * (index + 1L) / 2L;
 }
-
-
 
 static char getChar(int64_t index, const std::vector<char>& seed) {
     assert(index >= 1);
