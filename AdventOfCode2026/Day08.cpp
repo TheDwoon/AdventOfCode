@@ -1,5 +1,6 @@
 #include <cstring>
 #include <vector>
+#include <array>
 #include <cmath>
 #include "parser.cpp"
 
