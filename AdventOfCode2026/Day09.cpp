@@ -7,8 +7,9 @@
 
 constexpr long INPUT_BUFFER_SIZE = 32 * 1024;
 
-// shape (up, right, down, left)
+constexpr std::array<char, 6> CONNECTORS { 'F', '7', 'L', 'J', '-', '|' };
 
+// shape (up, right, down, left)
 // 'F' (down, right)
 constexpr std::array<bool, 4> SHAPE_F { false, true, true, false };
 // '7' (down, left)
@@ -36,36 +37,27 @@ static char getCircuitPiece(const aoc::map<char> &map, const vec2i position) {
     const vec2i down = position + aoc::direction::DOWN;
 
     const std::array<bool, 4> connect {
-        map.contains(up) && (map(up) == 'F' || map(up) == '7' || map(up) == '|'),
-        map.contains(right) && (map(right) == '7' || map(right) == 'J' || map(right) == '-'),
-        map.contains(down) && (map(down) == 'L' || map(down) == 'J' || map(down) == '|'),
-        map.contains(left) && (map(left) == 'F' || map(left) == 'L' || map(left) == '-')
+        map.contains(up) && (map(up) == 'F' || map(up) == '7' || map(up) == '|' && map(up) == '.'),
+        map.contains(right) && (map(right) == '7' || map(right) == 'J' || map(right) == '-' || map(right) == '.'),
+        map.contains(down) && (map(down) == 'L' || map(down) == 'J' || map(down) == '|' || map(down) == '.'),
+        map.contains(left) && (map(left) == 'F' || map(left) == 'L' || map(left) == '-' || map(left) == '.'),
     };
 
-    const std::array<bool, 4> trace {
-        connect[0] || map.contains(up) && map(up) == '.', // hasTraceUp
-        connect[1] || map.contains(right) && map(right) == '.', // hasTraceRight
-        connect[2] || map.contains(down) && map(down) == '.', // hasTraceDown
-        connect[3] || map.contains(left) && map(left) == '.', // hasTraceLeft
+    const std::array<bool, 6> options {
+        hasShape(connect, SHAPE_F),
+        hasShape(connect, SHAPE_7),
+        hasShape(connect, SHAPE_L),
+        hasShape(connect, SHAPE_J),
+        hasShape(connect, SHAPE_H),
+        hasShape(connect, SHAPE_V),
     };
 
-    if (hasShape(connect, SHAPE_F) || hasShape(trace, SHAPE_F))
-        return 'F';
-
-    if (hasShape(connect, SHAPE_7) || hasShape(trace, SHAPE_7))
-        return '7';
-
-    if (hasShape(connect, SHAPE_L) || hasShape(trace, SHAPE_L))
-        return 'L';
-
-    if (hasShape(connect, SHAPE_J) || hasShape(trace, SHAPE_J))
-        return 'J';
-
-    if (hasShape(connect, SHAPE_H))
-        return '-';
-
-    if (hasShape(connect, SHAPE_V))
-        return '|';
+    const int count = options[0] + options[1] + options[2] + options[3] + options[4] + options[5];
+    if (count == 1) {
+        for (int i = 0; i < 6; ++i) {
+            if (options[i]) return CONNECTORS[i];
+        }
+    }
 
     return map(position);
 }
